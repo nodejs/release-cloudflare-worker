@@ -6,6 +6,10 @@
   "compatibility_flags": [
     "nodejs_als", // needed by Sentry
   ],
+  // The AWS SDK's browser XML parser needs DOMParser, which Workers don't have
+  "alias": {
+    "@aws-sdk/xml-builder": "@aws-sdk/xml-builder/dist-cjs/index.js",
+  },
   "logpush": true,
   "preview_urls": false,
   "workers_dev": true,
