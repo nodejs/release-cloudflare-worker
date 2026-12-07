@@ -13,6 +13,15 @@ export default defineConfig({
       },
     }),
   ],
+  resolve: {
+    // Matches the alias in wrangler.jsonc, which the test pool doesn't read
+    alias: [
+      {
+        find: /^@aws-sdk\/xml-builder$/,
+        replacement: '@aws-sdk/xml-builder/dist-cjs/index.js',
+      },
+    ],
+  },
   test: {
     globalSetup: ['./vitest-setup.ts'],
   },
