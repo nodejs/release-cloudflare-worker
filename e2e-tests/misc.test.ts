@@ -31,7 +31,7 @@ for (const method of ['POST', 'PATCH', 'PUT', 'DELETE', 'PROPFIND']) {
     );
 
     // Consume body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(405);
   });
