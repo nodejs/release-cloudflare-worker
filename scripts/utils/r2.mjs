@@ -1,7 +1,7 @@
 import { dirname } from 'node:path';
 import { HeadObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { R2_ENDPOINT } from '../constants.mjs';
-import { listR2Directory } from '../../lib/listR2Directory.mjs';
+import { listR2Directory } from './listR2Directory.mjs';
 
 /**
  * @param {string} accessKeyId

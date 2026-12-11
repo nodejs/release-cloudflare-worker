@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest';
 import { ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { listR2Directory } from './listR2Directory.mjs';
-import { R2_RETRY_LIMIT } from './limits.mjs';
+import { R2_RETRY_LIMIT } from '../../lib/limits.mjs';
 
 test('adds subdirectories and files properly', async () => {
   const now = new Date();
