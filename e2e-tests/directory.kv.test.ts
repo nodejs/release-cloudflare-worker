@@ -9,13 +9,11 @@ import {
   MockInstance,
   beforeEach,
 } from 'vitest';
-import {
-  populateDirectoryCacheWithDevBucket,
-  populateR2WithDevBucket,
-} from './util';
+import { populateR2WithDevBucket } from './util';
 import worker from '../src/worker';
 import type { Env } from '../src/env';
 import { CACHE_HEADERS } from '../src/constants/cache';
+import { ReadDirectoryResult } from '../src/providers/provider';
 
 const mockedEnv: Env = {
   ...env,
@@ -84,7 +82,6 @@ let fetchSpy: MockInstance<typeof fetch>;
 
 beforeAll(async () => {
   await populateR2WithDevBucket();
-  await populateDirectoryCacheWithDevBucket();
 });
 
 beforeEach(() => {
@@ -115,6 +112,8 @@ function mockS3Response(body: string, prefix?: string): void {
 // Ensure essential endpoints are routable
 for (const path of ['/dist/', '/docs/', '/api/', '/download/', '/metrics/']) {
   test(`GET \`${path}\` returns 200`, async () => {
+    mockS3Response(S3_DIRECTORY_RESULT);
+
     const ctx = createExecutionContext();
 
     const res = await worker.fetch(
@@ -124,7 +123,7 @@ for (const path of ['/dist/', '/docs/', '/api/', '/download/', '/metrics/']) {
     );
 
     // Consume body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(200);
   });
@@ -149,24 +148,46 @@ test('GET `/dist/unknown-directory/` returns 404', async () => {
   expect(await res.text()).toStrictEqual('Directory not found');
 });
 
-test('GET `/dist/missing-in-kv-but-in-r2/` returns 200', async () => {
-  mockS3Response(S3_DIRECTORY_RESULT);
+test('Fetching asset in KV cache returns 200', async () => {
+  const directoryName = crypto.randomUUID();
+  mockS3Response(S3_EMPTY_DIRECTORY_RESULT, `nodejs/release/${directoryName}/`);
 
   const ctx = createExecutionContext();
+  const url = `https://localhost/dist/${directoryName}/`;
 
-  const res = await worker.fetch(
-    new Request(`https://localhost/dist/missing-in-kv-but-in-r2/`),
-    mockedEnv,
-    ctx
+  {
+    const res = await worker.fetch(new Request(url), mockedEnv, ctx);
+
+    // Consume body promise
+    await res.blob();
+
+    expect(res.status).toBe(404);
+  }
+
+  const cachedDirectoryListing: ReadDirectoryResult = {
+    subdirectories: ['a', 'b'],
+    files: [],
+    hasIndexHtmlFile: false,
+    lastModified: new Date(),
+  };
+  await env.DIRECTORY_CACHE.put(
+    `nodejs/release/${directoryName}/`,
+    JSON.stringify(cachedDirectoryListing)
   );
 
-  // Consume body promise
-  await res.text();
+  {
+    const res = await worker.fetch(new Request(url), mockedEnv, ctx);
 
-  expect(res.status).toBe(200);
+    // Consume body promise
+    await res.blob();
+
+    expect(res.status).toBe(200);
+  }
 });
 
 test('GET `/dist` redirects to `/dist/`', async () => {
+  mockS3Response(S3_DIRECTORY_RESULT, 'nodejs/release/');
+
   const ctx = createExecutionContext();
 
   const res = await worker.fetch(
@@ -181,6 +202,8 @@ test('GET `/dist` redirects to `/dist/`', async () => {
 
 for (const prefix of ['/dist', '/download/release']) {
   test(`GET \`${prefix}/docs/\` returns 200`, async () => {
+    mockS3Response(S3_DIRECTORY_RESULT);
+
     const ctx = createExecutionContext();
 
     const res = await worker.fetch(
@@ -190,7 +213,7 @@ for (const prefix of ['/dist', '/download/release']) {
     );
 
     // Consume the body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toStrictEqual(
@@ -200,6 +223,8 @@ for (const prefix of ['/dist', '/download/release']) {
 
   // Dir that actually exists in `nodejs/docs/`
   test(`GET \`${prefix}/docs/v0.0.1/\` returns 200`, async () => {
+    mockS3Response(S3_DIRECTORY_RESULT, 'nodejs/docs/v0.0.1/');
+
     const ctx = createExecutionContext();
 
     const res = await worker.fetch(
@@ -209,7 +234,7 @@ for (const prefix of ['/dist', '/download/release']) {
     );
 
     // Consume the body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toStrictEqual(
@@ -219,6 +244,8 @@ for (const prefix of ['/dist', '/download/release']) {
 
   // Dir that's just a symlink `nodejs/docs/` -> `nodejs/release/v20.0.0/docs/`
   test(`GET \`${prefix}/docs/v20.0.0/\` returns 200`, async () => {
+    mockS3Response(S3_DIRECTORY_RESULT, 'nodejs/release/v20.0.0/docs/');
+
     const ctx = createExecutionContext();
 
     const res = await worker.fetch(
@@ -228,7 +255,7 @@ for (const prefix of ['/dist', '/download/release']) {
     );
 
     // Consume the body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toStrictEqual(
