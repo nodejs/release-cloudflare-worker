@@ -35,8 +35,17 @@ export function registerRoutes(router: Router): void {
     router.head(`/dist/${branch}*`, subtitutionMiddleware);
     router.get(`/dist/${branch}*`, subtitutionMiddleware);
 
+    router.head(`/dist/docs/${branch}*`, subtitutionMiddleware);
+    router.get(`/dist/docs/${branch}*`, subtitutionMiddleware);
+
+    router.head(`/download/release/docs/${branch}*`, subtitutionMiddleware);
+    router.get(`/download/release/docs/${branch}*`, subtitutionMiddleware);
+
     router.head(`/download/release/${branch}*`, subtitutionMiddleware);
     router.get(`/download/release/${branch}*`, subtitutionMiddleware);
+
+    router.head(`/download/docs/${branch}*`, subtitutionMiddleware);
+    router.get(`/download/docs/${branch}*`, subtitutionMiddleware);
 
     router.head(`/docs/${branch}*`, subtitutionMiddleware);
     router.get(`/docs/${branch}*`, subtitutionMiddleware);
@@ -48,38 +57,23 @@ export function registerRoutes(router: Router): void {
   router.head('/llms.txt', r2Middleware);
   router.get('/llms.txt', r2Middleware);
 
-  // `/dist/docs/...` is a symlink to `nodejs/docs/`
-  const distDocsDirToDocsDirRewrite = new SubtitutionMiddleware(
-    router,
-    '/dist/docs',
-    '/docs'
-  );
-  router.head('/dist/docs*', distDocsDirToDocsDirRewrite);
-  router.get('/dist/docs*', distDocsDirToDocsDirRewrite);
+  router.head('/dist/docs/*', r2Middleware);
+  router.get('/dist/docs/*', r2Middleware);
 
-  // `/download/release/docs/...` is a symlink to `nodejs/docs/`
-  const mainlineReleaseDocsDirToDocsDirRewrite = new SubtitutionMiddleware(
-    router,
-    '/download/release/docs',
-    '/docs'
-  );
-  router.head(
-    '/download/release/docs*',
-    mainlineReleaseDocsDirToDocsDirRewrite
-  );
-  router.get('/download/release/docs*', mainlineReleaseDocsDirToDocsDirRewrite);
+  router.head('/download/release/docs/*', r2Middleware);
+  router.get('/download/release/docs/*', r2Middleware);
 
-  router.head('/dist/:filePath+?', r2Middleware);
-  router.get('/dist/:filePath+?', r2Middleware);
+  router.head('/dist/*', r2Middleware);
+  router.get('/dist/*', r2Middleware);
 
-  router.head('/download/:filePath+?', r2Middleware);
-  router.get('/download/:filePath+?', r2Middleware);
+  router.head('/download/*', r2Middleware);
+  router.get('/download/*', r2Middleware);
 
-  router.head('/api/:filePath+?', r2Middleware);
-  router.get('/api/:filePath+?', r2Middleware);
+  router.head('/api/*', r2Middleware);
+  router.get('/api/*', r2Middleware);
 
-  router.head('/docs/?:version?/:filePath+?', r2Middleware);
-  router.get('/docs/?:version?/:filePath+?', r2Middleware);
+  router.head('/docs/*', r2Middleware);
+  router.get('/docs/*', r2Middleware);
 
   router.post('/_throw', new ThrowMiddleware());
 

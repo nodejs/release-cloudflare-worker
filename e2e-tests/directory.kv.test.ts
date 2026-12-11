@@ -141,7 +141,44 @@ test('GET `/dist` redirects to `/dist/`', async () => {
   expect(res.headers.get('location')).toStrictEqual('https://localhost/dist/');
 });
 
-for (const prefix of ['/dist', '/download/release']) {
+// Empty string makes it test `https://localhost/docs/...`
+for (const prefix of ['', '/dist', '/download', '/download/release']) {
+  test(`GET \`${prefix}/docs/latest-iron/\` returns 200`, async () => {
+    const ctx = createExecutionContext();
+
+    const res = await worker.fetch(
+      new Request(`https://localhost${prefix}/docs/latest-iron/`),
+      mockedEnv,
+      ctx
+    );
+
+    // Consume the body promise
+    await res.blob();
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toStrictEqual(
+      CACHE_HEADERS.mutable
+    );
+  });
+
+  test(`GET \`${prefix}/docs/latest-v20.x/\` returns 200`, async () => {
+    const ctx = createExecutionContext();
+
+    const res = await worker.fetch(
+      new Request(`https://localhost${prefix}/docs/latest-v20.x/`),
+      mockedEnv,
+      ctx
+    );
+
+    // Consume the body promise
+    await res.blob();
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toStrictEqual(
+      CACHE_HEADERS.mutable
+    );
+  });
+
   test(`GET \`${prefix}/docs/\` returns 200`, async () => {
     const ctx = createExecutionContext();
 

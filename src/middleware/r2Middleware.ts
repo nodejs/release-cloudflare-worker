@@ -19,8 +19,8 @@ import { env } from 'cloudflare:workers';
 import { getOriginalUrl, parseConditionalHeaders } from '../utils/request';
 import { once } from '../utils/memo';
 import internalServerError from '../responses/internalServerError';
-import type { Env } from '../env';
 import { KvProvider } from '../providers/kvProvider';
+import { Router } from '../routes';
 
 const getR2Provider = once((ctx: Context) => new R2Provider({ ctx }));
 const getKvProvider = once(
@@ -28,21 +28,12 @@ const getKvProvider = once(
 );
 
 export class R2Middleware implements Middleware {
+  #subrouter = buildR2Subrouter();
+
   async handle(request: Request, ctx: Context): Promise<Response> {
-    const path = getR2Path(request);
-    const isPathADirectory = isDirectoryPath(path);
+    const response = await this.#subrouter.fetch(request, ctx);
 
-    Sentry.addBreadcrumb({
-      category: 'R2Middleware',
-      data: {
-        r2Path: path,
-        isPathADirectory,
-      },
-    });
-
-    return isPathADirectory
-      ? handleDirectory(request, path, ctx)
-      : handleFile(request, path, ctx);
+    return response;
   }
 }
 
@@ -77,7 +68,7 @@ async function wrapR2Call<T>(fn: () => Promise<T>): Promise<T | Response> {
       // router
       Sentry.captureException(err);
 
-      return internalServerError(err, env as Env);
+      return internalServerError(err, env);
     }
 
     // Not an error, throw just for visibility
@@ -231,41 +222,109 @@ async function getFile(
   });
 }
 
-function getR2Path({
-  urlObj,
-  params,
-}: Pick<Request, 'urlObj' | 'params'>): string {
-  const { pathname } = urlObj;
-  const filePath = params.filePath ?? '';
+function buildR2SubrouterMiddleware(
+  pathResolver: (request: Request) => string
+): Middleware {
+  return {
+    async handle(request, ctx): Promise<Response> {
+      const path = pathResolver(request);
+      const isPathADirectory = isDirectoryPath(path);
 
-  if (pathname.startsWith('/dist')) {
-    return `nodejs/release/${filePath}`;
-  } else if (pathname.startsWith('/download')) {
-    return `nodejs/${filePath}`;
-  } else if (pathname.startsWith('/api')) {
-    return `nodejs/release/${latestVersions['latest']}/docs/api/${filePath}`;
-  } else if (pathname.startsWith('/docs')) {
-    if (params.version !== undefined) {
-      // /docs/vX.X.X at minimum
+      Sentry.addBreadcrumb({
+        category: 'R2Middleware',
+        data: {
+          r2Path: path,
+          isPathADirectory,
+        },
+      });
 
-      // Older version, docs exist in the docs folder
-      if (docsDirectory.includes(params.version)) {
-        return `nodejs/docs/${params.version}/${filePath}`;
+      return isPathADirectory
+        ? handleDirectory(request, path, ctx)
+        : handleFile(request, path, ctx);
+    },
+  };
+}
+
+/**
+ * todo this can just be separate top level middlewares instead of a subrouter
+ *
+ * Primarily due to symlinks, mapping a URL pathname to the R2 bucket path is a
+ * bit messy. This subrouter is meant to simplify (or at least dedupe) the code
+ * needed to do this mapping correctly.
+ */
+function buildR2Subrouter(): Router {
+  const router = new Router();
+
+  // Few assumptions we can safely make here:
+  // 1. Paths will have a prefixed `/`
+  // 2. Directories will have a trailing `/`, files will not
+  // 3. Any request's method here is one we should be handling
+
+  const mainlineReleaseDocsDirectoryMiddleware = buildR2SubrouterMiddleware(
+    ({ params }) => {
+      if (!params.version) {
+        // Request is for the docs dir
+        return 'nodejs/docs/';
       }
 
-      return `nodejs/release/${params.version}/docs/${filePath}`;
-    } else {
-      // Just /docs
-      return `nodejs/docs/`;
-    }
-  } else if (
-    pathname.startsWith('/metrics') ||
-    pathname === '/node-config-schema.json' ||
-    pathname === '/llms.txt'
-  ) {
-    // Substring to cut off the leading /
-    return pathname.substring(1);
-  }
+      // `/docs/vX.X.X` at a minimum (or at least `/docs/asdfnsdahf`)
 
-  throw new Error(`unhandled path case: ${pathname}`);
+      if (docsDirectory.includes(params.version)) {
+        // Older version, docs actually exist in the docs directory
+        return `nodejs/docs/${params.version}/${params.filePath ?? ''}`;
+      }
+
+      // Newer version: /docs/... links are symlinked to the release dir
+      return `nodejs/release/${params.version}/docs/${params.filePath ?? ''}`;
+    }
+  );
+  router.all(
+    '/docs/:version?/:filePath+?',
+    mainlineReleaseDocsDirectoryMiddleware
+  );
+  router.all(
+    '/dist/docs/:version?/:filePath+?',
+    mainlineReleaseDocsDirectoryMiddleware
+  );
+  router.all(
+    '/download/release/docs/:version?/:filePath+?',
+    mainlineReleaseDocsDirectoryMiddleware
+  );
+  router.all(
+    '/download/docs/:version?/:filePath+?',
+    mainlineReleaseDocsDirectoryMiddleware
+  );
+
+  router.all(
+    '/dist/:filePath+?',
+    buildR2SubrouterMiddleware(
+      request => `nodejs/release/${request.params.filePath ?? ''}`
+    )
+  );
+
+  router.all(
+    '/download/:filePath+?',
+    buildR2SubrouterMiddleware(
+      request => `nodejs/${request.params.filePath ?? ''}`
+    )
+  );
+
+  router.all(
+    '/api/:filePath+?',
+    buildR2SubrouterMiddleware(
+      request =>
+        `nodejs/release/${latestVersions.latest}/docs/api/${request.params.filePath ?? ''}`
+    )
+  );
+
+  // `/metrics/...`, `/node-config-schema.json`, `/llms.txt`, ...
+  router.all(
+    '*',
+    buildR2SubrouterMiddleware(
+      // Substring to cut off the leading /
+      request => request.urlObj.pathname.substring(1)
+    )
+  );
+
+  return router;
 }
