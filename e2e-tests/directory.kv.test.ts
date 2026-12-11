@@ -20,10 +20,6 @@ const mockedEnv: Env = {
   ENVIRONMENT: 'e2e-tests',
   LOG_ERRORS: true,
   USE_KV: true,
-  S3_ENDPOINT: 'https://s3.mock',
-  S3_ACCESS_KEY_ID: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
-  S3_ACCESS_KEY_SECRET:
-    'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
 };
 
 vi.mock(
@@ -48,36 +44,6 @@ vi.mock(
   }
 );
 
-const s3Url = new URL(mockedEnv.S3_ENDPOINT);
-s3Url.host = `${mockedEnv.BUCKET_NAME}.${s3Url.host}`;
-
-const S3_DIRECTORY_RESULT = `
-<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01">
-  <Name>dist-prod</Name>
-  <Prefix />
-  <Marker />
-  <MaxKeys>1000</MaxKeys>
-  <IsTruncated>false</IsTruncated>
-  <CommonPrefixes>
-    <Prefix>nodejs/release/v1.0.0/latest/</Prefix>
-  </CommonPrefixes>
-  <Contents>
-    <ETag>"asd123"</ETag>
-    <Key>nodejs/release/v1.0.0/index.json</Key>
-    <LastModified>2023-09-12T05:43:00.000Z</LastModified>
-    <Size>18</Size>
-  </Contents>
-</ListBucketResult>`;
-
-const S3_EMPTY_DIRECTORY_RESULT = `
-<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01">
-  <Name>dist-prod</Name>
-  <Prefix />
-  <Marker />
-  <MaxKeys>1000</MaxKeys>
-  <IsTruncated>false</IsTruncated>
-</ListBucketResult>`;
-
 let fetchSpy: MockInstance<typeof fetch>;
 
 beforeAll(async () => {
@@ -94,26 +60,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function mockS3Response(body: string, prefix?: string): void {
-  fetchSpy.mockImplementationOnce(async (input, init) => {
-    const url = new URL(new Request(input, init).url);
-
-    if (
-      url.origin !== s3Url.origin ||
-      (prefix !== undefined && url.searchParams.get('prefix') !== prefix)
-    ) {
-      throw new Error(`Unexpected request to ${url}`);
-    }
-
-    return new Response(body);
-  });
-}
-
 // Ensure essential endpoints are routable
 for (const path of ['/dist/', '/docs/', '/api/', '/download/', '/metrics/']) {
   test(`GET \`${path}\` returns 200`, async () => {
-    mockS3Response(S3_DIRECTORY_RESULT);
-
     const ctx = createExecutionContext();
 
     const res = await worker.fetch(
@@ -130,11 +79,6 @@ for (const path of ['/dist/', '/docs/', '/api/', '/download/', '/metrics/']) {
 }
 
 test('GET `/dist/unknown-directory/` returns 404', async () => {
-  mockS3Response(
-    S3_EMPTY_DIRECTORY_RESULT,
-    'nodejs/release/unknown-directory/'
-  );
-
   const ctx = createExecutionContext();
 
   const res = await worker.fetch(
@@ -150,7 +94,6 @@ test('GET `/dist/unknown-directory/` returns 404', async () => {
 
 test('Fetching asset in KV cache returns 200', async () => {
   const directoryName = crypto.randomUUID();
-  mockS3Response(S3_EMPTY_DIRECTORY_RESULT, `nodejs/release/${directoryName}/`);
 
   const ctx = createExecutionContext();
   const url = `https://localhost/dist/${directoryName}/`;
@@ -186,8 +129,6 @@ test('Fetching asset in KV cache returns 200', async () => {
 });
 
 test('GET `/dist` redirects to `/dist/`', async () => {
-  mockS3Response(S3_DIRECTORY_RESULT, 'nodejs/release/');
-
   const ctx = createExecutionContext();
 
   const res = await worker.fetch(
@@ -202,8 +143,6 @@ test('GET `/dist` redirects to `/dist/`', async () => {
 
 for (const prefix of ['/dist', '/download/release']) {
   test(`GET \`${prefix}/docs/\` returns 200`, async () => {
-    mockS3Response(S3_DIRECTORY_RESULT);
-
     const ctx = createExecutionContext();
 
     const res = await worker.fetch(
@@ -223,8 +162,6 @@ for (const prefix of ['/dist', '/download/release']) {
 
   // Dir that actually exists in `nodejs/docs/`
   test(`GET \`${prefix}/docs/v0.0.1/\` returns 200`, async () => {
-    mockS3Response(S3_DIRECTORY_RESULT, 'nodejs/docs/v0.0.1/');
-
     const ctx = createExecutionContext();
 
     const res = await worker.fetch(
@@ -244,8 +181,6 @@ for (const prefix of ['/dist', '/download/release']) {
 
   // Dir that's just a symlink `nodejs/docs/` -> `nodejs/release/v20.0.0/docs/`
   test(`GET \`${prefix}/docs/v20.0.0/\` returns 200`, async () => {
-    mockS3Response(S3_DIRECTORY_RESULT, 'nodejs/release/v20.0.0/docs/');
-
     const ctx = createExecutionContext();
 
     const res = await worker.fetch(

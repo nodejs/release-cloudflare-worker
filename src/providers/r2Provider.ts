@@ -1,9 +1,10 @@
+import { env } from 'cloudflare:workers';
 import { R2_RETRY_LIMIT } from '../../lib/limits.mjs';
 import CACHED_DIRECTORIES from '../constants/cachedDirectories.json' assert { type: 'json' };
 import { CONTENT_TYPE_OVERRIDES } from '../constants/contentTypeOverrides';
 import fileSymlinks from '../constants/fileSymlinks.json' assert { type: 'json' };
 import type { Context } from '../context';
-import { objectHasBody } from '../utils/object';
+import { listR2Directory, objectHasBody } from '../utils/object';
 import { retryWrapper } from '../utils/provider';
 import type {
   GetFileOptions,
@@ -13,7 +14,6 @@ import type {
   Provider,
   ReadDirectoryResult,
 } from './provider';
-import { S3Provider } from './s3Provider';
 
 type CachedFile = {
   name: string;
@@ -122,11 +122,7 @@ export class R2Provider implements Provider {
         lastModified: new Date(cachedResult.lastModified),
       };
     } else {
-      const s3Provider = new S3Provider({
-        ctx: this.ctx,
-      });
-
-      result = await s3Provider.readDirectory(path);
+      result = await listR2Directory(this.ctx.env.R2_BUCKET, path);
     }
 
     return result;
