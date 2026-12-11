@@ -108,7 +108,7 @@ function middlewareToRoute(middleware: Middleware): WorkerRequestHandler {
       Sentry.captureException(err);
 
       // TODO: properly type global env in future pr
-      if ((env as Env).LOG_ERRORS === true) {
+      if (env.LOG_ERRORS === true) {
         console.error(err);
       }
 
