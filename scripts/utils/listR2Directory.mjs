@@ -1,5 +1,5 @@
 import { ListObjectsV2Command } from '@aws-sdk/client-s3';
-import { R2_RETRY_LIMIT, S3_MAX_KEYS } from './limits.mjs';
+import { R2_RETRY_LIMIT, S3_MAX_KEYS } from '../../lib/limits.mjs';
 
 /**
  * List the contents of a directory in R2.
