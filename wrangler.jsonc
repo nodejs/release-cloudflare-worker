@@ -6,18 +6,12 @@
   "compatibility_flags": [
     "nodejs_als", // needed by Sentry
   ],
-  // The AWS SDK's browser XML parser needs DOMParser, which Workers don't have
-  "alias": {
-    "@aws-sdk/xml-builder": "@aws-sdk/xml-builder/dist-cjs/index.js",
-  },
   "logpush": true,
   "preview_urls": false,
   "workers_dev": true,
   "vars": {
     "ENVIRONMENT": "dev",
     "LOG_ERRORS": true,
-    "S3_ENDPOINT": "https://07be8d2fbc940503ca1be344714cb0d1.r2.cloudflarestorage.com",
-    "BUCKET_NAME": "dist-prod",
   },
   "r2_buckets": [
     {
@@ -36,8 +30,6 @@
         "ENVIRONMENT": "staging",
         "USE_KV": true,
         "LOG_ERRORS": false,
-        "S3_ENDPOINT": "https://07be8d2fbc940503ca1be344714cb0d1.r2.cloudflarestorage.com",
-        "BUCKET_NAME": "dist-prod",
       },
       "workers_dev": true,
       "r2_buckets": [
@@ -89,8 +81,6 @@
       "vars": {
         "ENVIRONMENT": "prod",
         "LOG_ERRORS": false,
-        "S3_ENDPOINT": "https://07be8d2fbc940503ca1be344714cb0d1.r2.cloudflarestorage.com",
-        "BUCKET_NAME": "dist-prod",
         "USE_KV": true,
         "KV_DIRECTORIES": [
           "metrics/",

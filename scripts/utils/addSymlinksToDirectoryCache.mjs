@@ -9,7 +9,7 @@ import {
 } from '../constants.mjs';
 import { headR2File } from './r2.mjs';
 import { CACHED_DIRECTORIES_PATH, DOCS_DIRECTORY_PATH } from '../constants.mjs';
-import { listR2Directory } from '../../lib/listR2Directory.mjs';
+import { listR2Directory } from './listR2Directory.mjs';
 
 /**
  * Adds the `nodejs/release/node-latest.tar.gz` symlink to the directory cache
