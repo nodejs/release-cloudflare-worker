@@ -31,7 +31,7 @@ test('GET a versioned asset is cached immutably', async () => {
   );
 
   // Consume the body promise
-  await res.text();
+  await res.blob();
 
   expect(res.status).toBe(200);
   expect(res.headers.get('cache-control')).toStrictEqual(
@@ -51,7 +51,7 @@ test('HEAD a versioned asset is cached immutably', async () => {
   );
 
   // Consume the body promise
-  await res.text();
+  await res.blob();
 
   expect(res.status).toBe(200);
   expect(res.headers.get('cache-control')).toStrictEqual(
@@ -70,7 +70,7 @@ test('GET a `SHASUMS256.txt` is not cached immutably', async () => {
   );
 
   // Consume the body promise
-  await res.text();
+  await res.blob();
 
   expect(res.status).toBe(200);
   expect(res.headers.get('cache-control')).toStrictEqual(CACHE_HEADERS.mutable);
@@ -164,7 +164,7 @@ test('GET `/dist/index.json` returns 200', async () => {
   );
 
   // Consume the body promise
-  await res.text();
+  await res.blob();
 
   expect(res.status).toBe(200);
   expect(res.headers.get('cache-control')).toStrictEqual(CACHE_HEADERS.mutable);
@@ -195,7 +195,7 @@ for (const prefix of ['/dist', '/download/release']) {
     );
 
     // Consume the body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toStrictEqual(
@@ -214,7 +214,7 @@ for (const prefix of ['/dist', '/download/release']) {
     );
 
     // Consume the body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toStrictEqual(
@@ -233,7 +233,7 @@ for (const prefix of ['/dist', '/download/release']) {
     );
 
     // Consume the body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toStrictEqual(
@@ -256,7 +256,7 @@ test('`if-modified-since` header', async () => {
     );
 
     // Consume the body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(200);
 
@@ -280,7 +280,7 @@ test('`if-modified-since` header', async () => {
     );
 
     // Consume the body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(304);
   }
@@ -298,7 +298,7 @@ test('`if-modified-since` header', async () => {
     );
 
     // Consume the body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(200);
   }
@@ -318,7 +318,7 @@ test('`if-unmodified-since` header', async () => {
     );
 
     // Consume the body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(200);
 
@@ -355,7 +355,7 @@ test('`if-unmodified-since` header', async () => {
     );
 
     // Consume the body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(200);
   }
@@ -374,7 +374,7 @@ test('`if-match` header', async () => {
     );
 
     // Consume the body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(200);
 
@@ -396,7 +396,7 @@ test('`if-match` header', async () => {
     );
 
     // Consume the body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(304);
     // Must match the 200's policy: a 304's headers update the stored response,
@@ -417,7 +417,7 @@ test('`if-match` header', async () => {
     );
 
     // Consume the body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toStrictEqual(
@@ -439,7 +439,7 @@ test('`if-none-match` header', async () => {
     );
 
     // Consume body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(200);
 
@@ -461,7 +461,7 @@ test('`if-none-match` header', async () => {
     );
 
     // Consume body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(200);
   }
@@ -477,7 +477,7 @@ test('`if-none-match` header', async () => {
     );
 
     // Consume body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(304);
   }

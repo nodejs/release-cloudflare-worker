@@ -90,7 +90,7 @@ for (const path of ['/dist/', '/docs/']) {
     );
 
     // Consume body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(200);
     // Directory listings change as files are added, so they're cached mutably.
@@ -114,7 +114,7 @@ for (const path of ['/api/', '/download/', '/metrics/']) {
     );
 
     // Consume body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(200);
     expect(fetchSpy).toHaveBeenCalledOnce();
@@ -167,7 +167,7 @@ for (const prefix of ['/dist', '/download/release']) {
     );
 
     // Consume the body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toStrictEqual(
@@ -188,7 +188,7 @@ for (const prefix of ['/dist', '/download/release']) {
     );
 
     // Consume the body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toStrictEqual(
@@ -209,7 +209,7 @@ for (const prefix of ['/dist', '/download/release']) {
     );
 
     // Consume the body promise
-    await res.text();
+    await res.blob();
 
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toStrictEqual(
