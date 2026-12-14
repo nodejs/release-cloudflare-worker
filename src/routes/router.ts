@@ -5,7 +5,6 @@ import type { Request as WorkerRequest } from './request';
 import type { Context } from '../context';
 import responses from '../responses';
 import type { Middleware } from '../middleware/middleware';
-import type { Env } from '../env';
 
 type IttyRouterArgs = [Context, URL | undefined];
 type WorkerRequestHandler = RequestHandler<WorkerRequest, IttyRouterArgs>;
@@ -65,6 +64,14 @@ export class Router {
     );
   }
 
+  /**
+   * Shorthand, just calls both {@link get} and {@link head}
+   */
+  getAndHead(path: string, ...middlewares: Middleware[]): void {
+    this.head(path, ...middlewares);
+    this.get(path, ...middlewares);
+  }
+
   post(path: string, ...middlewares: Middleware[]): void {
     this.#itty.post(
       path,
@@ -108,7 +115,7 @@ function middlewareToRoute(middleware: Middleware): WorkerRequestHandler {
       Sentry.captureException(err);
 
       // TODO: properly type global env in future pr
-      if ((env as Env).LOG_ERRORS === true) {
+      if (env.LOG_ERRORS === true) {
         console.error(err);
       }
 
