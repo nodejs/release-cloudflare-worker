@@ -25,7 +25,7 @@ import {
   listKvNamespace,
   writeKeysToKv,
 } from './utils/kv.mjs';
-import { createS3Client, listR2DirectoryRecursive } from './utils/r2.mjs';
+import { createS3Client } from './utils/r2.mjs';
 
 // Ensure all necessary environment variables are set
 for (const envVar of [

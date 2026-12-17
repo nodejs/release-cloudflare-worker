@@ -1,14 +1,15 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname } from 'node:path';
 import {
+  CACHED_DIRECTORIES_PATH,
   DOCS_DIR,
+  DOCS_DIRECTORY_PATH,
   NODE_LATEST_FILE_NAME,
   PROD_BUCKET,
   RELEASE_DIR,
   STATIC_FILE_SYMLINKS_PATH,
 } from '../constants.mjs';
 import { headR2File } from './r2.mjs';
-import { CACHED_DIRECTORIES_PATH, DOCS_DIRECTORY_PATH } from '../constants.mjs';
 import { listR2Directory } from './listR2Directory.mjs';
 
 /**

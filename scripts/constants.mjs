@@ -1,5 +1,4 @@
-import { dirname, join } from 'node:path';
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { join } from 'node:path';
 
 export const CLOUDFLARE_ACCOUNT_ID =
   process.env.CLOUDFLARE_ACCOUNT_ID ?? '07be8d2fbc940503ca1be344714cb0d1';
