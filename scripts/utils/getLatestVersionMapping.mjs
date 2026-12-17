@@ -6,7 +6,7 @@ import {
   PROD_BUCKET,
   RELEASE_DIR,
 } from '../constants.mjs';
-import { listR2Directory } from '../../lib/listR2Directory.mjs';
+import { listR2Directory } from './listR2Directory.mjs';
 
 /**
  * @typedef {Record<string, string>} LatestVersionMapping
