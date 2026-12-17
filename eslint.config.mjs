@@ -5,6 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import js from '@eslint/js';
 import { FlatCompat } from '@eslint/eslintrc';
+import { importX } from 'eslint-plugin-import-x';
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,15 +20,26 @@ const compat = new FlatCompat({
 export default [
   { ignores: ['**/node_modules/', '**/dist/'] },
   ...compat.extends('eslint:recommended', 'prettier'),
+  importX.flatConfigs.recommended,
+  {
+    files: ['**/*.ts'],
+    ...importX.flatConfigs.typescript,
+  },
+  {
+    settings: {
+      'import-x/resolver-next': [createTypeScriptImportResolver()],
+      'import-x/core-modules': ['cloudflare:workers'],
+    },
+  },
   {
     languageOptions: {
       globals: { ...globals.node },
-      ecmaVersion: 5,
+      ecmaVersion: 'latest',
       sourceType: 'module',
     },
   },
   {
-    files: ['scripts/*.js'],
+    files: ['scripts/**/*.mjs'],
     languageOptions: { globals: { ...globals.node } },
   },
   ...compat
@@ -34,13 +47,13 @@ export default [
       'plugin:@typescript-eslint/eslint-recommended',
       'plugin:@typescript-eslint/recommended'
     )
-    .map(config => ({ ...config, files: ['src/**/*.ts'] })),
+    .map(config => ({ ...config, files: ['{src,scripts}/**/*.ts'] })),
   {
-    files: ['src/**/*.ts'],
+    files: ['{src,scripts}/**/*.ts'],
     plugins: { '@typescript-eslint': typescriptEslint },
     languageOptions: {
       parser: tsParser,
-      ecmaVersion: 5,
+      ecmaVersion: 'latest',
       sourceType: 'module',
       parserOptions: { project: './tsconfig.json' },
     },
