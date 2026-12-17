@@ -10,7 +10,7 @@
  * If no version is provided, this just updates what's in {@link ALWAYS_UPDATED_PATHS}
  */
 
-import { listR2Directory } from '../lib/listR2Directory.mjs';
+import { listR2Directory } from './utils/listR2Directory.mjs';
 import {
   ALWAYS_UPDATED_PATHS,
   DIRECTORY_CACHE_NAMESPACE_ID,
