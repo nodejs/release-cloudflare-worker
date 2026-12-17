@@ -1,25 +1,25 @@
 import { describe, expect, test, vi } from 'vitest';
-import { type HeadObjectCommand } from '@aws-sdk/client-s3';
+import type * as fs from 'node:fs/promises';
+import type { HeadObjectCommand, HeadObjectOutput } from '@aws-sdk/client-s3';
 import {
   DOCS_DIRECTORY_PATH,
   PROD_BUCKET,
   RELEASE_DIR,
 } from '../constants.mjs';
-import { ReadDirectoryResult } from '../../src/providers/provider';
+import type { ReadDirectoryResult } from '../../src/providers/provider';
 import {
   addLatestDirectorySymlinksToCache,
   addLatestTarSymlinkToCache,
   addVersionSymlinksToCachedDocsDirectory,
 } from './addSymlinksToDirectoryCache.mjs';
-import { LatestVersionMapping } from './getLatestVersionMapping.mjs';
+import type { LatestVersionMapping } from './getLatestVersionMapping.mjs';
 
 vi.mock('node:fs/promises', async importOriginal => {
-  const original = await importOriginal();
+  const original = await importOriginal<typeof fs>();
 
   return {
-    // @ts-expect-error
     ...original,
-    writeFile: async (file: string, data: string) => {
+    writeFile: async (file: string, data: string): Promise<void> => {
       expect(file).toStrictEqual(DOCS_DIRECTORY_PATH);
       expect(JSON.parse(data)).toStrictEqual(['v0.0.1']);
     },
@@ -32,7 +32,7 @@ describe('addLatestTarSymlinkToCache', () => {
     const fileSize = 67;
 
     const client = {
-      async send(cmd: HeadObjectCommand) {
+      async send(cmd: HeadObjectCommand): Promise<HeadObjectOutput> {
         expect(cmd.input.Bucket).toStrictEqual(PROD_BUCKET);
         expect(cmd.input.Key).toStrictEqual(
           `${RELEASE_DIR}v20.0.0/node-v20.0.0.tar.gz`
@@ -71,7 +71,7 @@ describe('addLatestTarSymlinkToCache', () => {
 
   test("throws error if latest node tar doesn't exist", async () => {
     const client = {
-      async send() {
+      async send(): Promise<HeadObjectOutput> {
         return {};
       },
     };

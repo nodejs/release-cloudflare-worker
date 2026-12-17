@@ -1,5 +1,8 @@
 import { test, expect } from 'vitest';
-import { ListObjectsV2Command } from '@aws-sdk/client-s3';
+import type {
+  ListObjectsV2Command,
+  ListObjectsV2Output,
+} from '@aws-sdk/client-s3';
 import { listR2Directory } from './listR2Directory.mjs';
 import { R2_RETRY_LIMIT } from '../../lib/limits.mjs';
 
@@ -10,7 +13,7 @@ test('adds subdirectories and files properly', async () => {
   const directoryLastModified = new Date(now.getTime() + 1000);
 
   const client = {
-    async send(cmd: ListObjectsV2Command) {
+    async send(cmd: ListObjectsV2Command): Promise<ListObjectsV2Output> {
       expect(cmd.input.Bucket).toStrictEqual('dist-prod');
       expect(cmd.input.Prefix).toStrictEqual('some/directory/');
 
@@ -74,7 +77,7 @@ test('handles truncation properly', async () => {
   const now = new Date();
 
   const client = {
-    async send(cmd: ListObjectsV2Command) {
+    async send(cmd: ListObjectsV2Command): Promise<ListObjectsV2Output> {
       expect(cmd.input.Bucket).toStrictEqual('dist-prod');
       expect(cmd.input.Prefix).toStrictEqual('some/directory/');
 
@@ -121,6 +124,8 @@ test('handles truncation properly', async () => {
             ],
           };
         }
+        default:
+          throw new Error(`Unexpected token: ${cmd.input.ContinuationToken}`);
       }
     },
   };
@@ -153,11 +158,11 @@ test('handles truncation properly', async () => {
 });
 
 test('retries properly', async () => {
-  let retries = R2_RETRY_LIMIT;
+  const retries = R2_RETRY_LIMIT;
 
   let requestsSent = 0;
   const client = {
-    async send() {
+    async send(): Promise<never> {
       requestsSent++;
 
       throw new TypeError('dummy');
