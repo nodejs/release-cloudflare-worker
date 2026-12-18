@@ -1,6 +1,5 @@
 import * as Sentry from '@sentry/cloudflare';
 import { CACHE_HEADERS } from '../constants/cache';
-import docsDirectory from '../constants/docsDirectory.json' assert { type: 'json' };
 import type { Context } from '../context';
 import type {
   GetFileResult,
@@ -12,14 +11,12 @@ import responses from '../responses';
 import { hasTrailingSlash, isDirectoryPath } from '../utils/path';
 import { cacheControlFor } from '../utils/cache';
 import type { Middleware } from './middleware';
-import latestVersions from '../constants/latestVersions.json' assert { type: 'json' };
 import type { Request } from '../routes/request';
 import { renderDirectoryListing } from '../utils/directoryListing';
 import { env } from 'cloudflare:workers';
 import { getOriginalUrl, parseConditionalHeaders } from '../utils/request';
 import { once } from '../utils/memo';
 import internalServerError from '../responses/internalServerError';
-import type { Env } from '../env';
 import { KvProvider } from '../providers/kvProvider';
 
 const getR2Provider = once((ctx: Context) => new R2Provider({ ctx }));
@@ -27,23 +24,27 @@ const getKvProvider = once(
   (ctx: Context, r2Provider: R2Provider) => new KvProvider(ctx, r2Provider)
 );
 
-export class R2Middleware implements Middleware {
-  async handle(request: Request, ctx: Context): Promise<Response> {
-    const path = getR2Path(request);
-    const isPathADirectory = isDirectoryPath(path);
+export function buildR2Middleware(
+  pathResolver: (request: Request) => string
+): Middleware {
+  return {
+    async handle(request, ctx): Promise<Response> {
+      const path = pathResolver(request);
+      const isPathADirectory = isDirectoryPath(path);
 
-    Sentry.addBreadcrumb({
-      category: 'R2Middleware',
-      data: {
-        r2Path: path,
-        isPathADirectory,
-      },
-    });
+      Sentry.addBreadcrumb({
+        category: 'R2Middleware',
+        data: {
+          r2Path: path,
+          isPathADirectory,
+        },
+      });
 
-    return isPathADirectory
-      ? handleDirectory(request, path, ctx)
-      : handleFile(request, path, ctx);
-  }
+      return isPathADirectory
+        ? handleDirectory(request, path, ctx)
+        : handleFile(request, path, ctx);
+    },
+  };
 }
 
 /**
@@ -77,7 +78,7 @@ async function wrapR2Call<T>(fn: () => Promise<T>): Promise<T | Response> {
       // router
       Sentry.captureException(err);
 
-      return internalServerError(err, env as Env);
+      return internalServerError(err, env);
     }
 
     // Not an error, throw just for visibility
@@ -229,43 +230,4 @@ async function getFile(
     status: result.httpStatusCode,
     headers: responseHeaders(result, request),
   });
-}
-
-function getR2Path({
-  urlObj,
-  params,
-}: Pick<Request, 'urlObj' | 'params'>): string {
-  const { pathname } = urlObj;
-  const filePath = params.filePath ?? '';
-
-  if (pathname.startsWith('/dist')) {
-    return `nodejs/release/${filePath}`;
-  } else if (pathname.startsWith('/download')) {
-    return `nodejs/${filePath}`;
-  } else if (pathname.startsWith('/api')) {
-    return `nodejs/release/${latestVersions['latest']}/docs/api/${filePath}`;
-  } else if (pathname.startsWith('/docs')) {
-    if (params.version !== undefined) {
-      // /docs/vX.X.X at minimum
-
-      // Older version, docs exist in the docs folder
-      if (docsDirectory.includes(params.version)) {
-        return `nodejs/docs/${params.version}/${filePath}`;
-      }
-
-      return `nodejs/release/${params.version}/docs/${filePath}`;
-    } else {
-      // Just /docs
-      return `nodejs/docs/`;
-    }
-  } else if (
-    pathname.startsWith('/metrics') ||
-    pathname === '/node-config-schema.json' ||
-    pathname === '/llms.txt'
-  ) {
-    // Substring to cut off the leading /
-    return pathname.substring(1);
-  }
-
-  throw new Error(`unhandled path case: ${pathname}`);
 }

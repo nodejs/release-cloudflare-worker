@@ -76,6 +76,22 @@ for (const path of ['/dist/', '/docs/', '/api/', '/download/', '/metrics/']) {
 
     expect(res.status).toBe(200);
   });
+
+  const pathNoTrailingSlash = path.substring(0, path.length - 1);
+  test(`GET \`${pathNoTrailingSlash}\` redirects to \`${path}\``, async () => {
+    const ctx = createExecutionContext();
+
+    const res = await worker.fetch(
+      new Request(`https://localhost${pathNoTrailingSlash}`),
+      mockedEnv,
+      ctx
+    );
+
+    expect(res.status).toBe(301);
+    expect(res.headers.get('location')).toStrictEqual(
+      `https://localhost${path}`
+    );
+  });
 }
 
 test('GET `/dist/unknown-directory/` returns 404', async () => {
@@ -128,20 +144,44 @@ test('Fetching asset in KV cache returns 200', async () => {
   }
 });
 
-test('GET `/dist` redirects to `/dist/`', async () => {
-  const ctx = createExecutionContext();
+// Empty string makes it test `https://localhost/docs/...`
+for (const prefix of ['', '/dist', '/download', '/download/release']) {
+  test(`GET \`${prefix}/docs/latest-iron/\` returns 200`, async () => {
+    const ctx = createExecutionContext();
 
-  const res = await worker.fetch(
-    new Request('https://localhost/dist'),
-    mockedEnv,
-    ctx
-  );
+    const res = await worker.fetch(
+      new Request(`https://localhost${prefix}/docs/latest-iron/`),
+      mockedEnv,
+      ctx
+    );
 
-  expect(res.status).toBe(301);
-  expect(res.headers.get('location')).toStrictEqual('https://localhost/dist/');
-});
+    // Consume the body promise
+    await res.blob();
 
-for (const prefix of ['/dist', '/download/release']) {
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toStrictEqual(
+      CACHE_HEADERS.mutable
+    );
+  });
+
+  test(`GET \`${prefix}/docs/latest-v20.x/\` returns 200`, async () => {
+    const ctx = createExecutionContext();
+
+    const res = await worker.fetch(
+      new Request(`https://localhost${prefix}/docs/latest-v20.x/`),
+      mockedEnv,
+      ctx
+    );
+
+    // Consume the body promise
+    await res.blob();
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toStrictEqual(
+      CACHE_HEADERS.mutable
+    );
+  });
+
   test(`GET \`${prefix}/docs/\` returns 200`, async () => {
     const ctx = createExecutionContext();
 
