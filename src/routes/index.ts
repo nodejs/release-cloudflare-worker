@@ -18,7 +18,10 @@ export function registerRoutes(router: Router): void {
   router.all('/api/corepack.html', corepackRedirectMiddleware);
   router.all('/docs/latest/api/corepack.html', corepackRedirectMiddleware);
   router.all('/dist/docs/latest/api/corepack.html', corepackRedirectMiddleware);
-  router.all('/download/release/docs/latest/api/corepack.html', corepackRedirectMiddleware);
+  router.all(
+    '/download/release/docs/latest/api/corepack.html',
+    corepackRedirectMiddleware
+  );
 
   // Register routes for latest releases (e.g. `/dist/latest/`). We feed these
   // back into our router with whatever their actual version number is
