@@ -36,7 +36,7 @@
   "latest-v25.x": "v25.9.0",
   "latest-v26.x": "v26.15.1",
   "latest-lithium": "v26.15.1",
-  "latest-v27.x": "v27.0.0-alpha.0.4.0",
+  "latest-v27.x": "v27.0.0-alpha.0.5.0",
   "latest": "v26.15.1",
   "node-latest.tar.gz": "latest/node-v26.15.1.tar.gz"
 }
