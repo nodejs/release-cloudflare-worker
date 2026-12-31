@@ -36,7 +36,7 @@
     "eslint-plugin-prettier": "^5.5.7",
     "glob": "^15.0.14",
     "globals": "^17.13.0",
-    "html-minifier-terser": "^7.2.0",
+    "html-minifier-terser": "^8.0.0",
     "nodejs-latest-linker": "^1.11.0",
     "prettier": "^3.9.10",
     "tsx": "^4.20.6",
