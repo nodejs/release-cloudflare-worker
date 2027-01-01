@@ -19,7 +19,7 @@
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "^3.1197.0",
-    "@cloudflare/vitest-plugin": "^1.9.1",
+    "@cloudflare/vitest-plugin": "^1.13.2",
     "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",
     "@reporters/github": "^2.1.4",
@@ -41,7 +41,7 @@
     "prettier": "^3.10.3",
     "tsx": "^4.23.16",
     "typescript": "^5.8.3",
-    "vitest": "^5.1.1",
+    "vitest": "^5.1.2",
     "wrangler": "^4.177.0"
   },
   "dependencies": {
